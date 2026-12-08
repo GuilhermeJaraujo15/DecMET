@@ -29,8 +29,9 @@ async function build() {
   const outputs = [];
 
   for (const [name, files] of Object.entries(BUNDLES)) {
-    const source = files.map(file => fs.readFileSync(path.join(pub, "css", file), "utf8")).join("\n");
-    // Os url(../assets/...) continuam válidos: dist/ e css/ estão no mesmo nível.
+    // url(../assets/...) vira /assets/...: o bundle é servido de /dist/ e de /dist/h/ (com hash).
+    const source = files.map(file => fs.readFileSync(path.join(pub, "css", file), "utf8")).join("\n")
+      .replace(/url\(\s*(["']?)\.\.\/assets\//g, "url($1/assets/");
     const { code } = await esbuild.transform(source, { loader: "css", minify: true, legalComments: "none" });
     fs.writeFileSync(path.join(dist, name), code);
     outputs.push(name);
