@@ -24,7 +24,7 @@ bloqueio/rate limit. Publicar é uma operação manual que exige autorização d
 
 1. **decmet-unknown-api**
    - IF Request Path starts with `/api/` AND Request Path does NOT match:
-     `^/api/(health|metar/[A-Za-z]{4}|aeroportos(/(search|sugestoes|icao/[A-Za-z]{4}|[0-9]{1,10}))?)/?$`
+     `^/api/(health|metar/[A-Za-z]{4})/?$`  (desde 08/12/2026 a busca de aeródromos é estática: `/data/airports.json`)
    - THEN Log inicialmente; depois Deny.
    - Inclui `/api/wp-admin`, `/api/login`, `/api/random`, `/api/.env` e entrada física da Function.
    - Usar negação do operador Matches no construtor. Se a UI do plano não oferecer regex,
@@ -34,15 +34,15 @@ bloqueio/rate limit. Publicar é uma operação manual que exige autorização d
    - IF Request Path starts with `/api/` AND Request Method is NOT IN `GET, HEAD, OPTIONS`.
    - THEN Log inicialmente; depois Deny. Nenhuma API atual usa POST, PUT ou DELETE.
 3. **decmet-api-budget**
-   - IF Request Path equals `/api/aeroportos` OR starts with `/api/`.
-   - THEN Rate Limit; estratégia Fixed Window; janela **60 segundos**; limite **240**;
+   - IF Request Path starts with `/api/`.
+   - THEN Rate Limit; estratégia Fixed Window; janela **60 segundos**; limite **60**;
      counting key **IP**; ação excedente **Log**, depois **Default 429**.
    - É um teto agregado por IP/região, não por URL completa. Não incluir query string ou ICAO
      na chave: um scraper poderia trocá-los para reiniciar o contador.
 
-240/min é uma hipótese inicial conservadora, não um limite medido do público. O autocomplete
-tem debounce de 300 ms e cache local; uma pessoa digitando continuamente pode produzir perto
-de 200 chamadas/min em condições extremas. NAT de escola, empresa ou rede móvel pode concentrar
+60/min é uma hipótese inicial, não um limite medido do público. Desde 08/12/2026 o autocomplete
+não chama a API (roda sobre /data/airports.json); restam só consultas METAR manuais, sem polling.
+Uma pessoa raramente passa de 10 por minuto. NAT de escola, empresa ou rede móvel pode concentrar
 muitas pessoas no mesmo IP. Observar 24–48 h quando houver tráfego normal, percentis por IP e
 reclamações antes de passar de Log para 429. Sob abuso ativo, o operador decide uma janela menor.
 Log não impede consumo. Não usar Challenge indiscriminadamente nas APIs JSON: fetch pode receber HTML.
@@ -54,8 +54,6 @@ Substituir o limite agregado por grupos mutuamente exclusivos, mantendo regras d
 | Grupo de path | Limite inicial por IP / 60 s | Justificativa |
 |---|---:|---|
 | `/api/metar/…` | 60 | Consulta manual, sem polling; várias pessoas por NAT |
-| `/api/aeroportos/sugestoes` | 240 | Digitação pausada e redes compartilhadas |
-| `/api/aeroportos` e demais subrotas, excluindo sugestões | 120 | Pesquisa/detalhe após ação explícita |
 | `/api/health` | 30 | Monitores devem preferir intervalo de 60 s ou mais |
 
 Também começar pelo Log. IP é preferível a JA4 como chave inicial: clientes distintos podem
