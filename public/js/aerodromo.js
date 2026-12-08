@@ -1,19 +1,15 @@
 import { normalizeAirportQuery, isSuggestionQueryEligible, isAirportSearchEligible } from "./shared/api-contract.js";
 import { enviarEventoGA } from './analytics.js';
+import { loadAirportIndex } from "./services/airport-index.js";
 
 /**
  * DecMeT - Localizador de Aeródromos (aerodromo.js)
  * Script de controle e visualização para busca de aeródromos e códigos ICAO.
- * Integração com backend API para consulta de dados em tempo real.
+ * A busca roda no navegador sobre /data/airports.json (estático, servido pela CDN):
+ * nenhuma requisição à Function nem ao banco por tecla digitada.
  */
 
-const API_ENDPOINTS = {
-  search: "/api/aeroportos/search",
-  suggestions: "/api/aeroportos/sugestoes",
-  airportById: "/api/aeroportos"
-};
-
-const AUTOCOMPLETE_DEBOUNCE_MS = 300;
+const AUTOCOMPLETE_DEBOUNCE_MS = 150;
 const AIRPORT_SEARCH_STORAGE_KEY = "decmet.airportSearch.lastQuery";
 const AIRPORT_SEARCH_STORAGE_TTL_MS = 12 * 60 * 60 * 1000;
 const ICAO_CODE_PATTERN = /^[A-Z]{4}$/;
@@ -34,14 +30,6 @@ const OPERATIONAL_TYPE_LABELS = {
 
 function t(key) {
   return window.DecMETI18n?.t(key) || key;
-}
-
-function buildApiUrl(path, params = {}) {
-  const url = new URL(path, window.location.origin);
-  Object.entries(params).forEach(([key, value]) => {
-    url.searchParams.set(key, value);
-  });
-  return `${url.pathname}${url.search}`;
 }
 
 function safeSetDynamicMeta(titleKey, descriptionKey, variables = {}, fallbackTitle = "") {
@@ -308,16 +296,9 @@ async function fetchAirportSuggestions(query) {
   const controller = new AbortController();
   currentAbortController = controller;
   try {
-    const response = await fetch(buildApiUrl(API_ENDPOINTS.suggestions, { q: query }), {
-      signal: controller.signal
-    });
-
-    if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
-    }
-
-    const data = await response.json();
+    const index = await loadAirportIndex();
     if (controller.signal.aborted || revision !== suggestionsRevision) return;
+    const data = { success: true, suggestions: index.suggest(query) };
 
     if (data.success && Array.isArray(data.suggestions)) {
       while (suggestionCache.size >= SUGGESTION_CACHE_MAX) suggestionCache.delete(suggestionCache.keys().next().value);
@@ -558,42 +539,18 @@ async function handleAirportSearch(event) {
  * Fetch full search results from backend
  */
 async function fetchAirportResults(query) {
-  const response = await fetch(buildApiUrl(API_ENDPOINTS.search, { q: normalizeAirportQuery(query) }));
-
-  if (!response.ok) {
-    const error = new Error(`API error: ${response.status}`);
-    error.status = response.status;
-    throw error;
-  }
-
-  const data = await response.json();
-
-  if (!data.success) {
-    const error = new Error(data.error || "Unknown error");
-    error.status = data.status || data.code || response.status;
-    throw error;
-  }
-
-  return data.results || [];
+  const index = await loadAirportIndex();
+  return index.search(normalizeAirportQuery(query));
 }
 
 /**
- * Fetch one exact airport by database ID
+ * Fetch one exact airport by ID from the static index
  */
 async function fetchAirportById(id) {
-  const response = await fetch(`${API_ENDPOINTS.airportById}/${encodeURIComponent(id)}`);
-
-  if (!response.ok) {
-    throw new Error(`API error: ${response.status}`);
-  }
-
-  const data = await response.json();
-
-  if (!data.success || !data.result) {
-    throw new Error(data.error || "Airport not found");
-  }
-
-  return data.result;
+  const index = await loadAirportIndex();
+  const airport = index.getById(id);
+  if (!airport) throw new Error("Airport not found");
+  return airport;
 }
 
 /**

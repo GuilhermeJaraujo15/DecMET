@@ -1,5 +1,41 @@
+# Crawlers de IA/treinamento: não trazem visitantes e consomem a cota da hospedagem.
+User-agent: GPTBot
+User-agent: ChatGPT-User
+User-agent: CCBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: Google-Extended
+User-agent: Bytespider
+User-agent: Amazonbot
+User-agent: PerplexityBot
+User-agent: meta-externalagent
+User-agent: FacebookBot
+User-agent: Applebot-Extended
+User-agent: cohere-ai
+User-agent: Diffbot
+User-agent: ImagesiftBot
+User-agent: omgili
+Disallow: /
+
+# SEO crawlers comerciais (alto volume, sem benefício para o DecMET).
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: PetalBot
+User-agent: DataForSeoBot
+User-agent: BLEXBot
+Disallow: /
+
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /data/
 Disallow: /assets/private/
+# URLs legadas da versão Render (~44 mil páginas por ICAO). Não existem mais.
+Disallow: /estacao/
+Disallow: /pt-BR/estacao/
+Disallow: /en-US/estacao/
+Disallow: /*/estacao/
+
 Sitemap: https://decmet.com.br/sitemap.xml

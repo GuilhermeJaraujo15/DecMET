@@ -50,10 +50,10 @@ test("METAR miss/hit preserves JSON, defaults and remaining CDN freshness", asyn
   const f = await fixture();
   const first = await f.get(" sbgr ");
   assert.equal(first.statusCode, 200);
-  assert.deepEqual(first.body, { success: true, source: "REDEMET", provider: "REDEMET", data: report("SBGR"), cache: { hit: false, ttlSeconds: 60 } });
-  assert.equal(cdnTtl(first), 30);
+  assert.deepEqual(first.body, { success: true, source: "REDEMET", provider: "REDEMET", data: report("SBGR"), cache: { hit: false, ttlSeconds: 300 } });
+  assert.equal(cdnTtl(first), 180);
   assert.equal(first.headers["cache-control"], "public, max-age=0, must-revalidate");
-  f.clock.advance(45000);
+  f.clock.advance(285000);
   const second = await f.get();
   assert.equal(second.body.cache.hit, true);
   assert.equal(cdnTtl(second), 15);
@@ -70,7 +70,7 @@ test("METAR environment TTL still works; invalid ICAO never calls providers", as
   }
   assert.equal(f.calls.length, 1);
   const capped = await fixture({ env: { METAR_CACHE_TTL_SECONDS: "3600" } });
-  assert.equal((await capped.get()).body.cache.ttlSeconds, 60);
+  assert.equal((await capped.get()).body.cache.ttlSeconds, 300);
 });
 
 test("REDEMET failure has exactly one NOAA fallback; international goes straight to NOAA", async () => {
@@ -79,7 +79,7 @@ test("REDEMET failure has exactly one NOAA fallback; international goes straight
   assert.deepEqual(f.calls.map(x => x.provider), ["REDEMET", "NOAA"]);
   assert.equal(res.body.fallback.from, "REDEMET");
   assert.equal(res.body.provider, "NOAA");
-  assert.equal(cdnTtl(res), 30);
+  assert.equal(cdnTtl(res), 180);
   await f.get(); assert.equal(f.calls.length, 2);
   await f.get("KJFK"); assert.equal(f.calls.at(-1).provider, "NOAA");
 });
@@ -138,7 +138,7 @@ test("stale is retained for grace, never CDN-cached, and no-data errors do not u
     redemet: icao => { if (fail) throw new RedemetApiError(); return report(icao); },
     noaa: () => { throw new AviationWeatherError(noData ? "NO_METAR_FOUND" : "NOAA_UNAVAILABLE", "failure", noData ? 404 : 503); }
   });
-  await f.get(); fail = true; f.clock.advance(61000);
+  await f.get(); fail = true; f.clock.advance(301000);
   const stale = await f.get();
   assert.equal(stale.statusCode, 200); assert.equal(stale.body.cache.stale, true); noStore(stale);
   assert.equal(f.calls.length, 3);
@@ -166,7 +166,7 @@ test("no NOAA starts with less than 500 ms; controlled timeout or eligible stale
     if (!slow) return report(icao);
     clock.advance(11700); throw new RedemetApiError("REDEMET_TIMEOUT", "timeout", 504);
   } });
-  await f.get(); slow = true; f.clock.advance(61000);
+  await f.get(); slow = true; f.clock.advance(301000);
   const stale = await f.get();
   assert.equal(stale.body.cache.stale, true); noStore(stale);
   const error = await f.get("SBRJ");
@@ -185,7 +185,7 @@ test("Map evicts beyond 1000 entries and cleans entries past stale grace", async
   for (let i = 0; i < 1001; i++) await f.get(code(i));
   await f.get(code(1000)); assert.equal(f.calls.length, 1001);
   await f.get(code(0)); assert.equal(f.calls.length, 1002);
-  f.clock.advance(361000);
+  f.clock.advance(601000);
   await f.get(code(1000)); assert.equal(f.calls.length, 1003);
 });
 
@@ -203,7 +203,7 @@ test("100 simultaneous requests share exactly one provider call per instance", a
 test("stale revalidation shares one failing call, suppresses sequential retries and recovers", async () => {
   let failure = null;
   const f = await fixture({ noaa: icao => failure ? failure.promise : report(icao) });
-  await f.get("KJFK"); f.clock.advance(60000);
+  await f.get("KJFK"); f.clock.advance(300000);
   failure = deferred();
   const burst = Array.from({ length: 100 }, () => f.get("KJFK"));
   assert.equal(f.calls.length, 2);

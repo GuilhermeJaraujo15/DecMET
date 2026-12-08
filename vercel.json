@@ -57,16 +57,6 @@
       "source": "/pages/airports.html",
       "destination": "/airports.html",
       "statusCode": 301
-    },
-    {
-      "source": "/estacao/:icao",
-      "destination": "/metar.html",
-      "statusCode": 301
-    },
-    {
-      "source": "/:lang/estacao/:icao",
-      "destination": "/metar.html",
-      "statusCode": 301
     }
   ],
   "rewrites": [
@@ -76,26 +66,6 @@
     },
     {
       "source": "/api/metar/([A-Za-z]{4})(/?)",
-      "destination": "/api/index.js"
-    },
-    {
-      "source": "/api/aeroportos(/?)",
-      "destination": "/api/index.js"
-    },
-    {
-      "source": "/api/aeroportos/search(/?)",
-      "destination": "/api/index.js"
-    },
-    {
-      "source": "/api/aeroportos/sugestoes(/?)",
-      "destination": "/api/index.js"
-    },
-    {
-      "source": "/api/aeroportos/icao/([A-Za-z]{4})(/?)",
-      "destination": "/api/index.js"
-    },
-    {
-      "source": "/api/aeroportos/([0-9]{1,10})(/?)",
       "destination": "/api/index.js"
     }
   ],
@@ -138,7 +108,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=3600, must-revalidate"
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
         }
       ]
     },
@@ -147,7 +117,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=3600, must-revalidate"
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
         }
       ]
     },
@@ -156,7 +126,34 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=86400, must-revalidate"
+          "value": "public, max-age=2592000, stale-while-revalidate=2592000"
+        }
+      ]
+    },
+    {
+      "source": "/data/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=2592000"
+        }
+      ]
+    },
+    {
+      "source": "/dist/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/dist/h/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     }

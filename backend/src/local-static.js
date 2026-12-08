@@ -18,7 +18,7 @@ export function registerLocalStaticFrontend(app, publicDir) {
     app.get(source, redirectPermanent(destination));
   }
 
-  app.get(["/estacao/:icao", "/:lang/estacao/:icao"], redirectPermanent("/metar.html"));
+  // /estacao/:icao (versão Render) foi descontinuada: 404, como na Vercel.
   app.use(express.static(publicDir));
 
   return app;

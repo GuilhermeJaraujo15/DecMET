@@ -5,6 +5,18 @@ import { loadModule, deferred } from "./helpers/modules.js";
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const success = body => ({ ok: true, status: 200, json: async () => body });
 const airport = { id: 1, display_icao: "SBGR", icao: "SBGR", name: "Guarulhos", type: "large_airport" };
+const INDEX_URL = "/data/airports.json";
+const airportIndex = {
+  version: 1,
+  types: ["large_airport", "medium_airport", "small_airport", "heliport", "seaplane_base", "balloonport", "closed_airport"],
+  airports: [
+    [1, "SBGR", "GRU", "Guarulhos International Airport", "São Paulo", "BR", 0, -23.43, -46.47, 2459, ""],
+    [2, "SBST", "SSZ", "Base Aérea de Santos", "Guarujá", "BR", 1, -23.92, -46.29, 10, "Santos"],
+    [3, "KJFK", "JFK", "John F Kennedy International Airport", "New York", "US", 0, 40.64, -73.78, 13, ""]
+  ]
+};
+const indexResponse = () => success(airportIndex);
+const plain = value => JSON.parse(JSON.stringify(value));
 
 async function browser(page, fetchImpl, saved = {}) {
   const elements = new Map(), timers = new Map(), requests = [], storage = new Map(Object.entries(saved));
@@ -55,7 +67,7 @@ async function browser(page, fetchImpl, saved = {}) {
       localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
       setTimeout: (fn, delay) => { timers.set(++timerId, { fn, at: now + delay }); return timerId; },
       clearTimeout: id => timers.delete(id),
-      fetch: (url, options = {}) => { requests.push({ url, options }); return fetchImpl?.(url, options) ?? success({ success: true, suggestions: [], results: [] }); }
+      fetch: (url, options = {}) => { requests.push({ url, options }); return fetchImpl?.(url, options) ?? (url === INDEX_URL ? indexResponse() : success({ success: true, suggestions: [], results: [] })); }
     }
   });
   return { elements, requests, timers,
@@ -83,63 +95,72 @@ test("METAR typing SBGR makes no request, submit makes exactly one", async () =>
   b.language(); await b.tick(3600000); assert.equal(b.requests.length, 1);
 });
 
-test("autocomplete skips S and sends one request for fast Santos", async () => {
+test("autocomplete skips S and loads the static index once for fast Santos", async () => {
   const b = await browser("airports");
   await b.type("S"); await b.tick(); assert.equal(b.requests.length, 0);
   for (const value of ["S", "Sa", "San", "Sant", "Santo", "Santos"]) await b.type(value);
-  await b.tick(299); assert.equal(b.requests.length, 0);
+  await b.tick(149); assert.equal(b.requests.length, 0);
   await b.tick(1); assert.equal(b.requests.length, 1);
-  assert.equal(b.requests[0].url, "/api/aeroportos/sugestoes?q=SANTOS");
+  assert.equal(b.requests[0].url, INDEX_URL);
+  assert.ok(b.requests.every(x => !x.url.startsWith("/api/")));
+  const list = b.elements.get("airportSuggestionsList");
+  assert.equal(list.children[0].dataset.searchValue, "SBST");
 });
 
-test("slow autocomplete sends at most one request per eligible pause", async () => {
+test("slow autocomplete never sends more than one request (the static index)", async () => {
   const b = await browser("airports");
   for (const value of ["S", "Sa", "San", "Sant", "Santo", "Santos"]) { await b.type(value); await b.tick(); }
-  assert.equal(b.requests.length, 5);
-  await b.type("12"); await b.tick(); assert.equal(b.requests.length, 5);
-  await b.type("a".repeat(101)); await b.tick(); assert.equal(b.requests.length, 5);
+  await b.type("12"); await b.tick(); await b.type("a".repeat(101)); await b.tick();
+  for (const value of ["KJ", "KJF", "KJFK", "Guarulhos"]) { await b.type(value); await b.tick(); }
+  assert.deepEqual(b.requests.map(x => x.url), [INDEX_URL]);
 });
 
 test("Enter cancels debounce and concurrent Enter events share one UI operation", async () => {
   const pending = deferred(); const b = await browser("airports", () => pending.promise);
   await b.type(" Santos "); b.enter(); b.enter(); b.enter();
   await b.tick(); assert.equal(b.requests.length, 1); assert.equal(b.timers.size, 0);
-  assert.equal(b.requests[0].url, "/api/aeroportos/search?q=SANTOS");
-  pending.resolve(success({ success: true, results: [] })); await flush();
-  await b.submit(); assert.equal(b.requests.length, 2);
+  assert.equal(b.requests[0].url, INDEX_URL);
+  pending.resolve(indexResponse()); await flush(); await flush();
+  assert.equal(b.elements.get("resultsContainer").children.length, 1);
+  await b.submit(); assert.equal(b.requests.length, 1);
 });
 
-test("airport error releases guard without a fake provider fallback", async () => {
-  const b = await browser("airports", async () => ({ ok: false, status: 503 }));
+test("index load error shows an error and a later submit retries", async () => {
+  let calls = 0;
+  const b = await browser("airports", async () => (++calls === 1 ? { ok: false, status: 503 } : indexResponse()));
   await b.type("SBGR"); await b.submit(); await b.tick();
-  assert.equal(b.requests.length, 1); assert.ok(!b.requests[0].url.includes("provider="));
+  assert.equal(b.requests.length, 1);
   assert.equal(b.elements.get("errorState").classList.contains("hidden"), false);
   await b.submit(); assert.equal(b.requests.length, 2);
+  assert.equal(b.elements.get("resultsContainer").children.length, 1);
 });
 
-test("selecting a suggestion cancels a newer pending timer", async () => {
-  const b = await browser("airports", url => success(url.includes("sugestoes") ? { success: true, suggestions: [airport] } : { success: true, result: airport }));
+test("selecting a suggestion cancels a newer pending timer without extra requests", async () => {
+  const b = await browser("airports");
   await b.type("SB"); await b.tick();
   const option = b.elements.get("airportSuggestionsList").children[0];
   await b.type("SBG");
   await option.fire("click"); await b.tick();
-  assert.deepEqual(b.requests.map(x => x.url), ["/api/aeroportos/sugestoes?q=SB", "/api/aeroportos/1"]);
+  assert.deepEqual(b.requests.map(x => x.url), [INDEX_URL]);
+  assert.equal(b.elements.get("resultsContainer").children.length, 1);
 });
 
-test("a superseded suggestion response cannot overwrite current results even if fetch ignores abort", async () => {
+test("a superseded suggestion cannot reappear after submit while the index loads", async () => {
   const pending = deferred();
-  const b = await browser("airports", url => url.includes("sugestoes") ? pending.promise : success({ success: true, results: [] }));
+  const b = await browser("airports", () => pending.promise);
   await b.type("SB"); await b.tick();
-  await b.type("SBGR"); await b.submit();
-  assert.equal(b.requests[0].options.signal.aborted, true);
-  pending.resolve(success({ success: true, suggestions: [airport] })); await flush();
-  assert.equal(b.elements.has("airportSuggestionsList"), false);
+  await b.type("SBGR"); const search = b.submit();
+  pending.resolve(indexResponse()); await search; await flush();
+  const list = b.elements.get("airportSuggestionsList");
+  assert.ok(!list || list.classList.contains("hidden"));
+  assert.equal(b.elements.get("resultsContainer").children.length, 1);
+  assert.equal(b.requests.length, 1);
 });
 
 test("input changes invalidate an older full-search response", async () => {
   const pending = deferred(); const b = await browser("airports", () => pending.promise);
   await b.type("SBGR"); const search = b.submit(); await b.type("KJFK");
-  pending.resolve(success({ success: true, results: [airport] })); await search;
+  pending.resolve(indexResponse()); await search;
   assert.equal(b.elements.get("resultsContainer").children.length, 0);
   assert.equal(b.elements.get("resultsContainer").innerHTML, "");
 });
@@ -151,26 +172,21 @@ test("restoring local METAR and airport state does not fetch", async () => {
   assert.equal(metar.requests.length + airports.requests.length, 0);
 });
 
-test("suggestion cache reuses normalized terms without another request", async () => {
-  const b = await browser("airports");
-  await b.type("Santos"); await b.tick();
-  await b.type("  santos  "); await b.tick();
-  assert.equal(b.requests.length, 1);
-  for (const q of ["%", "___", "12", "a".repeat(101)]) { await b.type(q); await b.tick(); }
-  assert.equal(b.requests.length, 1);
-  await b.tick(60001); await b.type("Santos"); await b.tick();
-  assert.equal(b.requests.length, 2);
-});
-
-test("submit aborts active autocomplete and late suggestions cannot reappear", async () => {
-  const pending = deferred();
-  const b = await browser("airports", url => url.includes("sugestoes") ? pending.promise : success({ success: true, results: [] }));
-  await b.type("Santos"); await b.tick();
-  await b.submit();
-  assert.equal(b.requests[0].options.signal.aborted, true);
-  pending.resolve(success({ success: true, suggestions: [airport] })); await flush();
-  assert.equal(b.elements.has("airportSuggestionsList"), false);
-  assert.equal(b.requests.length, 2);
+test("static airport index ranks like the old SQL and ignores case/accents", async () => {
+  const { createAirportIndex } = await loadModule("public/js/services/airport-index.js");
+  const index = createAirportIndex(airportIndex);
+  assert.equal(index.size, 3);
+  assert.equal(index.search("SBGR")[0].display_icao, "SBGR");
+  assert.equal(index.search("GRU")[0].display_icao, "SBGR");
+  assert.deepEqual(plain(index.search("SAO PAULO").map(a => a.icao)), ["SBGR"]);
+  assert.deepEqual(plain(index.search("GUARUJA").map(a => a.icao)), ["SBST"]);
+  assert.deepEqual(plain(index.search("SANTOS").map(a => a.icao)), ["SBST"]);
+  assert.deepEqual(plain(index.search("INTERNATIONAL").map(a => a.icao)), ["SBGR", "KJFK"]);
+  assert.deepEqual(plain(index.suggest("SB").map(a => a.icao)), ["SBGR", "SBST"]);
+  assert.deepEqual(plain(index.suggest("JF").map(a => a.icao)), ["KJFK"]);
+  assert.equal(index.getById("3").iata_code, "JFK");
+  assert.equal(index.getById(99), null);
+  assert.equal(index.search("%").length, 0);
 });
 
 test("METAR blocks concurrent submit and ignores a response after input changes", async () => {

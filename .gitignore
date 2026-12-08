@@ -89,3 +89,6 @@ database/data/*.csv
 !database/README_DB.md
 .vercel
 .env*
+
+# Frontend empacotado (gerado por npm run build)
+public/dist/

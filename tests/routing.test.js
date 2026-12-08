@@ -66,11 +66,11 @@ test("real Express responses preserve CORS Vary, ETag, HEAD semantics and cache 
     for (const [route, ttl] of [
       ["/api/aeroportos?q=SBGR", 300], ["/api/aeroportos/search?q=SBGR", 300],
       ["/api/aeroportos/sugestoes?q=SB", 300], ["/api/aeroportos/icao/sbgr", 3600], ["/api/aeroportos/1", 3600],
-      ["/api/metar/SBGR", 30]
+      ["/api/metar/SBGR", 180]
     ]) {
       const res = await fetch(`${base}${route}`, { headers: { Origin: base } });
       assert.equal(res.status, 200); assert.equal((await res.json()).success, true);
-      assert.equal(res.headers.get("vercel-cdn-cache-control"), `public, s-maxage=${ttl}, ${route.startsWith("/api/metar/") ? "stale-while-revalidate=15" : "must-revalidate"}`);
+      assert.equal(res.headers.get("vercel-cdn-cache-control"), `public, s-maxage=${ttl}, ${route.startsWith("/api/metar/") ? "stale-while-revalidate=120" : "must-revalidate"}`);
       assert.equal(res.headers.get("cache-control"), "public, max-age=0, must-revalidate");
       assert.match(res.headers.get("vary"), /Origin/);
       assert.equal(res.headers.get("access-control-allow-origin"), base);
@@ -89,15 +89,19 @@ test("Vercel config sends only API paths to the Function and has no METAR self-r
   const config = JSON.parse(await fs.readFile(path.join(root, "vercel.json"), "utf8"));
   assert.equal(config.outputDirectory, "public");
   assert.equal(config.functions["api/index.js"].maxDuration, 15);
-  assert.equal(config.rewrites.length, 7);
+  assert.equal(config.rewrites.length, 2); // health + METAR; aeródromos são estáticos (/data/airports.json)
   assert.ok(config.rewrites.every(rule => !rule.source.includes(":")), "No named captures injected as query strings");
   const matches = pathname => config.rewrites.some(rule => {
     const pattern = rule.source.replace(/:\w+\(([^)]+)\)/g, "($1)");
     return new RegExp("^" + pattern + "$").test(pathname);
   });
-  for (const p of ["/api/health", "/api/metar/SBGR", "/api/metar/scel", "/api/aeroportos", "/api/aeroportos/search", "/api/aeroportos/sugestoes", "/api/aeroportos/icao/SBGR", "/api/aeroportos/123"]) assert.ok(matches(p), p);
-  for (const p of ["/api/health/", "/api/metar/SBGR/", "/api/aeroportos/", "/api/aeroportos/search/", "/api/aeroportos/icao/SBGR/", "/api/aeroportos/1/"]) assert.ok(matches(p), p);
-  for (const p of ["/api/wp-admin", "/api/login", "/api/random", "/api/.env", "/api/aeroportos/login", "/api/metar/SBGR/x", "/api/metar/1234", "/", "/metar.html"]) assert.ok(!matches(p), p);
+  for (const p of ["/api/health", "/api/metar/SBGR", "/api/metar/scel"]) assert.ok(matches(p), p);
+  for (const p of ["/api/health/", "/api/metar/SBGR/"]) assert.ok(matches(p), p);
+  for (const p of ["/api/wp-admin", "/api/login", "/api/random", "/api/.env", "/api/aeroportos/login", "/api/metar/SBGR/x", "/api/metar/1234", "/", "/metar.html",
+    "/api/aeroportos", "/api/aeroportos/search", "/api/aeroportos/sugestoes", "/api/aeroportos/icao/SBGR", "/api/aeroportos/123"]) assert.ok(!matches(p), p);
+  assert.ok(!config.redirects.some(rule => rule.source.includes("estacao")), "Legacy Render station URLs must not redirect into full pages");
+  const robots = await fs.readFile(path.join(root, "public/robots.txt"), "utf8");
+  assert.ok(robots.includes("Disallow: /*/estacao/")); assert.ok(robots.includes("Disallow: /api/"));
   assert.ok(config.redirects.every(rule => rule.source !== rule.destination && !rule.destination.startsWith("/api/")));
   assert.ok(!config.redirects.some(rule => rule.source === "/metar.html"));
   assert.equal(config.redirects.find(rule => rule.source === "/pages/apiMet.html").destination, "/metar.html");
