@@ -6,24 +6,30 @@
   <title>Página não encontrada | DecMET</title>
   <meta name="description" content="Página não encontrada no DecMET.">
   <meta name="robots" content="noindex, follow">
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/favicon-192.png">
-  <link rel="stylesheet" href="/css/tailwind.css">
-  <link rel="stylesheet" href="/css/global.css">
+  <!-- Autossuficiente de propósito: nenhum CSS/JS/ícone externo, para que URLs
+       inexistentes (robôs, scanners, links antigos) custem uma única requisição. -->
+  <link rel="icon" href="data:,">
+  <style>
+    body { margin: 0; background: #f1f5f9; color: #0f172a; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 48rem; margin: 0 auto; padding: 4rem 1rem; }
+    .brand { font-size: .875rem; font-weight: 700; text-transform: uppercase; color: #0369a1; margin: 0; }
+    h1 { margin: .75rem 0 0; font-size: 1.875rem; font-weight: 800; color: #020617; }
+    p.lead { margin-top: 1rem; color: #334155; }
+    nav { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: .75rem; }
+    a { display: inline-flex; border: 1px solid #075985; border-radius: .25rem; padding: .5rem 1rem;
+        font-size: .875rem; font-weight: 700; text-decoration: none; color: #0c4a6e; }
+    a.primary { background: #075985; color: #fff; }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-900">
-  <main class="mx-auto max-w-3xl px-4 py-16">
-    <p class="text-sm font-bold uppercase text-sky-700">DecMET</p>
-    <h1 class="mt-3 text-3xl font-extrabold text-slate-950">Página não encontrada</h1>
-    <p class="mt-4 text-slate-700">A página solicitada não existe ou foi movida.</p>
-    <div class="mt-6 flex flex-wrap gap-3">
-      <a class="inline-flex rounded border border-sky-800 bg-sky-800 px-4 py-2 text-sm font-bold text-white" href="/">
-        DecMET
-      </a>
-      <a class="inline-flex rounded border border-sky-800 px-4 py-2 text-sm font-bold text-sky-900" href="/metar.html">
-        Consultar METAR
-      </a>
-    </div>
+<body>
+  <main>
+    <p class="brand">DecMET</p>
+    <h1>Página não encontrada</h1>
+    <p class="lead">A página solicitada não existe ou foi movida.</p>
+    <nav>
+      <a class="primary" href="/">DecMET</a>
+      <a href="/metar.html">Consultar METAR</a>
+    </nav>
   </main>
 </body>
 </html>
-

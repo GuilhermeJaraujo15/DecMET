@@ -89,9 +89,14 @@ test("Vercel config sends only API paths to the Function and has no METAR self-r
   const config = JSON.parse(await fs.readFile(path.join(root, "vercel.json"), "utf8"));
   assert.equal(config.outputDirectory, "public");
   assert.equal(config.functions["api/index.js"].maxDuration, 15);
-  assert.equal(config.rewrites.length, 2); // health + METAR; aeródromos são estáticos (/data/airports.json)
+  const apiRewrites = config.rewrites.filter(rule => rule.destination === "/api/index.js");
+  assert.equal(apiRewrites.length, 2); // health + METAR; aeródromos são estáticos (/data/airports.json)
+  // Caminhos inexistentes caem num 404.html autossuficiente (1 requisição), nunca na home.
+  assert.deepEqual(config.rewrites.at(-1), { source: "/((?!api/).*)", destination: "/404.html" });
+  const notFoundPage = await fs.readFile(path.join(root, "public/404.html"), "utf8");
+  assert.doesNotMatch(notFoundPage, /<link[^>]+stylesheet|<script[^>]+src=/);
   assert.ok(config.rewrites.every(rule => !rule.source.includes(":")), "No named captures injected as query strings");
-  const matches = pathname => config.rewrites.some(rule => {
+  const matches = pathname => apiRewrites.some(rule => {
     const pattern = rule.source.replace(/:\w+\(([^)]+)\)/g, "($1)");
     return new RegExp("^" + pattern + "$").test(pathname);
   });
