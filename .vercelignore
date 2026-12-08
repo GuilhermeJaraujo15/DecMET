@@ -1,0 +1,16 @@
+# Nunca enviar credenciais em deploys pela CLI
+.env
+.env.*
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Desnecessários no deploy
+node_modules
+.git
+.vercel
+tests
+database
+docs
+public/dist
+*.log
