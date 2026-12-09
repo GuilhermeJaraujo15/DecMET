@@ -91,8 +91,9 @@ test("Vercel config sends only API paths to the Function and has no METAR self-r
   assert.equal(config.functions["api/index.js"].maxDuration, 15);
   const apiRewrites = config.rewrites.filter(rule => rule.destination === "/api/index.js");
   assert.equal(apiRewrites.length, 2); // health + METAR; aeródromos são estáticos (/data/airports.json)
-  // Caminhos inexistentes caem num 404.html autossuficiente (1 requisição), nunca na home.
-  assert.deepEqual(config.rewrites.at(-1), { source: "/((?!api/).*)", destination: "/404.html" });
+  // Caminhos inexistentes recebem o public/404.html servido pela Vercel com status 404 real.
+  // Um rewrite catch-all para /404.html responderia 200 (soft 404) e faria crawlers voltarem.
+  assert.ok(!config.rewrites.some(rule => rule.destination === "/404.html" || rule.destination === "/index.html"), "No catch-all rewrite");
   const notFoundPage = await fs.readFile(path.join(root, "public/404.html"), "utf8");
   assert.doesNotMatch(notFoundPage, /<link[^>]+stylesheet|<script[^>]+src=/);
   assert.ok(config.rewrites.every(rule => !rule.source.includes(":")), "No named captures injected as query strings");

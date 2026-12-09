@@ -67,10 +67,6 @@
     {
       "source": "/api/metar/([A-Za-z]{4})(/?)",
       "destination": "/api/index.js"
-    },
-    {
-      "source": "/((?!api/).*)",
-      "destination": "/404.html"
     }
   ],
   "headers": [
