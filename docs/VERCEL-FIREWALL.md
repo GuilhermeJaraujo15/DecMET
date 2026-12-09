@@ -14,6 +14,30 @@ desconhecidos, mas seus 404 ainda representam tráfego na CDN. A entrada física
 `/api/index.js` pode continuar acessível dependendo do artefato gerado; bloquear o acesso direto
 na borda com a regra de paths desconhecidos e verificar que rewrites internos continuam funcionando.
 
+## Proteções gerenciadas (não consomem as 3 custom rules do Hobby)
+
+Atualizado em 08/12/2026, após a migração do projeto para a nova conta Vercel.
+
+Project → Firewall → **Bot Management**:
+
+1. **AI Bots** (ruleset gerenciado, todos os planos): ação **Deny**. Bloqueia na borda os crawlers
+   de IA conhecidos que ignoram ou não leem o `robots.txt`. Tráfego negado não conta como CDN Request.
+   O `robots.txt` continua como camada educada para quem o respeita.
+2. **Bot Protection** (ruleset gerenciado): começar em **Log** por 24–48 h. Se os logs mostrarem
+   só scrapers/scripts, passar para **Challenge**. Navegadores reais passam sem perceber; monitores
+   de uptime e clientes `curl` legítimos seriam desafiados — conferir antes.
+3. **Attack Challenge Mode**: NÃO deixar ligado. É o botão de emergência: ligar só durante um pico
+   anormal em Usage/Observability e desligar quando passar. Desafia todo visitante não verificado.
+
+Buscadores verificados (Googlebot, Bingbot) não são afetados pelos rulesets acima.
+
+## Headers de segurança (vercel.json, desde 08/12/2026)
+
+Todas as respostas recebem HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`,
+`Permissions-Policy` e uma CSP **apenas** com `frame-ancestors`/`base-uri`/`object-src`.
+A CSP não restringe scripts de propósito: o Google Analytics e scripts inline seguem funcionando.
+Endurecer `script-src` exige primeiro uma CSP em modo Report-Only e revisão das páginas.
+
 ## Regras prontas para montar no dashboard
 
 Abrir Project → Firewall → Configure → New Rule. Usar o campo Request Path (sem query string).

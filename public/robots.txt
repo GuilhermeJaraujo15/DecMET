@@ -15,6 +15,14 @@ User-agent: cohere-ai
 User-agent: Diffbot
 User-agent: ImagesiftBot
 User-agent: omgili
+User-agent: omgilibot
+User-agent: Claude-Web
+User-agent: Meta-ExternalFetcher
+User-agent: YouBot
+User-agent: Timpibot
+User-agent: img2dataset
+User-agent: AI2Bot
+User-agent: Scrapy
 Disallow: /
 
 # SEO crawlers comerciais (alto volume, sem benefício para o DecMET).

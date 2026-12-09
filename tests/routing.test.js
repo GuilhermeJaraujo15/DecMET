@@ -114,6 +114,21 @@ test("Vercel config sends only API paths to the Function and has no METAR self-r
   assert.doesNotMatch(entry, /server\.js|local-static|express\.static/);
 });
 
+test("Vercel config sends baseline security headers on every response", async () => {
+  const config = JSON.parse(await fs.readFile(path.join(root, "vercel.json"), "utf8"));
+  const global = config.headers.find(rule => rule.source === "/(.*)" && !rule.has);
+  assert.ok(global, "Global header rule without host condition");
+  const headers = Object.fromEntries(global.headers.map(h => [h.key.toLowerCase(), h.value]));
+  assert.match(headers["strict-transport-security"], /max-age=\d{8,}/);
+  assert.equal(headers["x-content-type-options"], "nosniff");
+  assert.equal(headers["x-frame-options"], "DENY");
+  assert.match(headers["content-security-policy"], /frame-ancestors 'none'/);
+  // Somente diretivas que não restringem scripts: gtag e scripts inline continuam funcionando.
+  assert.doesNotMatch(headers["content-security-policy"], /script-src|default-src|connect-src/);
+  // A cópia do METAR usa a Clipboard API: ela não pode ser bloqueada.
+  assert.doesNotMatch(headers["permissions-policy"], /clipboard/);
+});
+
 test("local static routes serve METAR with query intact and legacy URL redirects once", async () => {
   const { registerLocalStaticFrontend } = await loadModule("backend/src/local-static.js");
   const app = registerLocalStaticFrontend(express(), path.join(root, "public"));
