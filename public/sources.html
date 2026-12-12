@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="pt-BR" data-i18n-title="meta.title.sources">
+
+<head>
+  <meta charset="UTF-8" />
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-5SQRKJ63B5"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() {
+      dataLayer.push(arguments);
+    }
+    gtag("js", new Date());
+
+    gtag("config", "G-5SQRKJ63B5");
+  </script>
+  <script>
+  (function() {
+    // 1. Identifica o idioma salvo
+    const savedLang = localStorage.getItem('decmet.language') || 'pt-BR';
+    document.documentElement.lang = savedLang;
+
+    // 2. Se o idioma for diferente do HTML padrão (PT), 
+    // aplicamos uma classe de bloqueio visual imediato.
+    if (savedLang !== 'pt-BR') {
+      document.documentElement.classList.add('i18n-preparing');
+    }
+
+    // 3. Fallback de Segurança: Se o JS principal falhar, 
+    // liberamos o site após 400ms para evitar tela branca.
+    setTimeout(function() {
+      document.documentElement.classList.remove('i18n-preparing');
+    }, 400);
+  })();
+</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fontes e Referências | DecMET</title>
+  <meta name="description"
+    content="Conheça as fontes do DecMET: APIs REDEMET e NOAA, base de aeródromos OurAirports e documentos oficiais usados na decodificação do METAR."
+    data-i18n-description="meta.description.sources" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://decmet.com.br/sources.html" />
+  <link rel="preload" as="image" href="/assets/images/airplane-hero.jpg" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://decmet.com.br/sources.html" />
+  <meta property="og:title" content="Fontes e Referências | DecMET"
+    data-i18n-og-title="meta.title.sources" />
+  <meta property="og:description"
+    content="Conheça as fontes do DecMET: APIs REDEMET e NOAA, base de aeródromos OurAirports e documentos oficiais usados na decodificação do METAR."
+    data-i18n-og-description="meta.description.sources" />
+  <meta property="og:image" content="https://decmet.com.br/assets/images/airplane-hero.jpg" />
+  <meta property="og:image:alt" content="DecMET - fontes e referências" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Fontes e Referências | DecMET" />
+  <meta name="twitter:description" content="Conheça as fontes do DecMET: APIs REDEMET e NOAA, base de aeródromos OurAirports e documentos oficiais usados na decodificação do METAR." />
+  <meta name="twitter:image" content="https://decmet.com.br/assets/images/airplane-hero.jpg" />
+
+  <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Fontes e referências do DecMET",
+        "description": "Conheça as fontes do DecMET: APIs REDEMET e NOAA, base de aeródromos OurAirports e documentos oficiais usados na decodificação do METAR.",
+        "url": "https://decmet.com.br/sources.html",
+        "inLanguage": "pt-BR"
+      }
+    </script>
+
+  <link rel="stylesheet" href="/dist/site.css" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/favicon-192.png" />
+</head>
+
+<body>
+  <header class="site-header institutional-hero">
+    <div class="decmet-shell">
+      <div class="hero-copy header-hero-copy">
+        <p class="text-xs font-bold uppercase tracking-wide text-sky-100" data-i18n="sources.hero.eyebrow">
+          Transparência
+        </p>
+        <h1 class="mt-2 text-3xl font-bold text-white md:text-4xl" data-i18n="sources.hero.heading">
+          Fontes e referências do DecMET
+        </h1>
+        <p class="mt-1 text-base font-semibold text-sky-100" data-i18n="sources.hero.subtitle">
+          De onde vêm os dados e as regras de decodificação
+        </p>
+        <p class="mt-4 max-w-2xl text-sm leading-relaxed text-slate-100 md:text-base" data-i18n="sources.hero.body">
+          Esta página lista as APIs consultadas, a base de aeródromos e os documentos técnicos usados no site.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <main class="decmet-shell py-5">
+    <section class="space-y-4">
+      <nav class="portal-nav" aria-label="Navegação principal" data-i18n-aria-label="nav.main">
+        <a class="portal-nav-link" href="/">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 11.4 12 5l8 6.4V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" />
+          </svg>
+          <span data-i18n="nav.home">Início</span>
+        </a>
+        <a class="portal-nav-link" href="/about-metar.html">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M6 4h9l3 3v13H6z" />
+            <path d="M14 4v4h4M9 12h6M9 16h6" />
+          </svg>
+          <span data-i18n="nav.whatIsMetar">METAR?</span>
+        </a>
+        <a class="portal-nav-link" href="/airports.html">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 3 5 21h14z" />
+            <path d="M9 13h6M8 17h8M10 9h4" />
+          </svg>
+          <span data-i18n="nav.airports">Aeródromos</span>
+        </a>
+        <a class="portal-nav-link" href="/metar.html">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 17h16M6 17l2-8h8l2 8M9 9V6h6v3M8 21h8" />
+          </svg>
+          <span data-i18n="nav.metarQuery">Consulta</span>
+        </a>
+        <a class="portal-nav-link" href="/decoder.html">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14" />
+          </svg>
+          <span data-i18n="nav.decoder">Decodificador</span>
+        </a>
+      </nav>
+
+      <article class="metal-panel rounded-2xl p-5 md:p-7">
+        <h2 class="text-xl font-bold text-slate-800" data-i18n="sources.notice.heading">Uso educacional</h2>
+        <p class="mt-2 leading-relaxed text-slate-700" data-i18n="sources.notice.body">O DecMET é uma ferramenta independente de estudo e consulta, sem vínculo com as instituições citadas. Ele não substitui os canais oficiais no planejamento de voo: confirme sempre as informações na REDEMET, no AISWEB ou no serviço oficial do país.</p>
+      </article>
+
+      <section class="classic-widget overflow-hidden">
+        <div class="widget-title px-4 py-3">
+          <h2 class="text-xl font-bold text-slate-800" data-i18n="sources.apis.heading">APIs meteorológicas</h2>
+        </div>
+        <div class="grid gap-4 p-4 md:grid-cols-2">
+          <article class="inset-panel p-4">
+            <h3 class="text-lg font-bold text-slate-800" data-i18n="sources.redemet.title">REDEMET (DECEA)</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-700" data-i18n="sources.redemet.body">Rede de Meteorologia do Comando da Aeronáutica. É a fonte principal dos METARs de aeródromos brasileiros (códigos iniciados por SB, SD, SI, SJ, SN, SS e SW).</p>
+            <p class="mt-3 text-sm text-slate-600">
+              <span data-i18n="sources.usedIn">Usado em:</span>
+              <a class="font-bold text-sky-700" href="/metar.html" data-i18n="nav.metarQuery">Consulta</a>
+            </p>
+            <div class="mt-3 flex flex-wrap gap-3">
+              <a class="text-sm font-bold text-sky-700" href="https://redemet.decea.mil.br/" target="_blank" rel="noopener noreferrer" data-i18n="sources.redemet.link">Site da REDEMET</a>
+            </div>
+          </article>
+          <article class="inset-panel p-4">
+            <h3 class="text-lg font-bold text-slate-800" data-i18n="sources.noaa.title">Aviation Weather Center (NOAA)</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-700" data-i18n="sources.noaa.body">API pública do serviço meteorológico dos Estados Unidos. Fornece os METARs dos demais países e serve de alternativa quando a REDEMET não retorna o reporte.</p>
+            <p class="mt-3 text-sm text-slate-600">
+              <span data-i18n="sources.usedIn">Usado em:</span>
+              <a class="font-bold text-sky-700" href="/metar.html" data-i18n="nav.metarQuery">Consulta</a>
+            </p>
+            <div class="mt-3 flex flex-wrap gap-3">
+              <a class="text-sm font-bold text-sky-700" href="https://aviationweather.gov/data/api/" target="_blank" rel="noopener noreferrer" data-i18n="sources.noaa.link">Documentação da API</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="classic-widget overflow-hidden">
+        <div class="widget-title px-4 py-3">
+          <h2 class="text-xl font-bold text-slate-800" data-i18n="sources.airports.heading">Base de aeródromos e códigos ICAO</h2>
+        </div>
+        <div class="p-4">
+          <article class="inset-panel p-4">
+            <h3 class="text-lg font-bold text-slate-800" data-i18n="sources.ourairports.title">OurAirports</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-700" data-i18n="sources.ourairports.body">A busca de códigos ICAO usa uma cópia tratada da base aberta da OurAirports, incorporada ao site em julho de 2026. Os dados são de domínio público e fornecidos sem garantia de exatidão.</p>
+            <h4 class="mt-4 text-sm font-bold text-sky-800" data-i18n="sources.ourairports.treatment">Tratamento feito pelo DecMET</h4>
+            <ul class="mt-2 space-y-3 text-sm leading-relaxed text-slate-700">
+              <li data-i18n="sources.ourairports.step1">Mantivemos apenas registros com nome e código de quatro letras, o que resulta em cerca de 22 mil aeródromos.</li>
+              <li data-i18n="sources.ourairports.step2">Usamos o código ICAO informado pela base; quando ele falta, usamos o código GPS de quatro letras.</li>
+              <li data-i18n="sources.ourairports.step3">Reduzimos os campos ao necessário para a busca e convertemos tudo em um arquivo leve, consultado no próprio navegador.</li>
+            </ul>
+            <p class="mt-4 text-sm leading-relaxed text-slate-700" data-i18n="sources.ourairports.warning">Por ser uma cópia colaborativa e não atualizada em tempo real, pode haver aeródromos novos, fechados ou alterados. Para dados oficiais do Brasil, consulte o AISWEB.</p>
+            <p class="mt-3 text-sm text-slate-600">
+              <span data-i18n="sources.usedIn">Usado em:</span>
+              <a class="font-bold text-sky-700" href="/airports.html" data-i18n="nav.airports">Aeródromos</a>
+            </p>
+            <div class="mt-3 flex flex-wrap gap-3">
+              <a class="text-sm font-bold text-sky-700" href="https://ourairports.com/data/" target="_blank" rel="noopener noreferrer" data-i18n="sources.ourairports.link">Dados abertos da OurAirports</a>
+              <a class="text-sm font-bold text-sky-700" href="https://aisweb.decea.mil.br/" target="_blank" rel="noopener noreferrer" data-i18n="sources.ourairports.aisweb">AISWEB (DECEA)</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="classic-widget overflow-hidden">
+        <div class="widget-title px-4 py-3">
+          <h2 class="text-xl font-bold text-slate-800" data-i18n="sources.docs.heading">Documentos usados na decodificação</h2>
+        </div>
+        <p class="px-4 py-3 text-sm leading-relaxed text-slate-700" data-i18n="sources.docs.intro">As regras do decodificador foram escritas a partir destes documentos. Indicamos a edição consultada, pois as normas podem ser atualizadas.</p>
+        <div class="grid gap-4 p-4 md:grid-cols-2">
+          <article class="inset-panel p-4">
+            <h3 class="text-lg font-bold text-slate-800" data-i18n="sources.fca.title">DECEA FCA 105-3</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-700" data-i18n="sources.fca.body">Referência brasileira para a leitura dos códigos METAR e SPECI. Edição consultada: 2012.</p>
+            <div class="mt-3 flex flex-wrap gap-3">
+              <a class="text-sm font-bold text-sky-700" href="https://publicacoes.decea.mil.br/" target="_blank" rel="noopener noreferrer" data-i18n="sources.fca.link">Publicações do DECEA</a>
+            </div>
+          </article>
+          <article class="inset-panel p-4">
+            <h3 class="text-lg font-bold text-slate-800" data-i18n="sources.wmo.title">OMM nº 306, Manual de Códigos, Volume I.1</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-700" data-i18n="sources.wmo.body">Definição internacional do METAR e das tabelas de tempo presente, estado do mar e estado da pista. Edição consultada: 1995, com suplementos.</p>
+            <div class="mt-3 flex flex-wrap gap-3">
+              <a class="text-sm font-bold text-sky-700" href="https://library.wmo.int/records/item/35713-manual-on-codes-volume-i-1" target="_blank" rel="noopener noreferrer" data-i18n="sources.wmo.link">Manual na biblioteca da OMM</a>
+            </div>
+          </article>
+          <article class="inset-panel p-4">
+            <h3 class="text-lg font-bold text-slate-800" data-i18n="sources.faa.title">FAA JO 7900.5E, Surface Weather Observing</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-700" data-i18n="sources.faa.body">Formato das observações americanas (grupo RMK). As regras foram escritas com a edição 7900.5D e comparadas com a 7900.5E, que a substituiu em 2020.</p>
+            <div class="mt-3 flex flex-wrap gap-3">
+              <a class="text-sm font-bold text-sky-700" href="https://www.faa.gov/documentLibrary/media/Order/JO_7900.5E_CHANGE_1.pdf" target="_blank" rel="noopener noreferrer" data-i18n="sources.faa.link">Abrir documento (PDF, em inglês)</a>
+            </div>
+          </article>
+          <article class="inset-panel p-4">
+            <h3 class="text-lg font-bold text-slate-800" data-i18n="sources.asos.title">ASOS, guia de decodificação (NWS/FAA)</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-700" data-i18n="sources.asos.body">Chave de leitura dos reportes emitidos pelas estações automáticas dos Estados Unidos.</p>
+            <div class="mt-3 flex flex-wrap gap-3">
+              <a class="text-sm font-bold text-sky-700" href="https://www.weather.gov/asos/" target="_blank" rel="noopener noreferrer" data-i18n="sources.asos.link">Página do programa ASOS</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="classic-widget overflow-hidden">
+        <div class="widget-title px-4 py-3">
+          <h2 class="text-xl font-bold text-slate-800" data-i18n="sources.limits.heading">Limites da decodificação</h2>
+        </div>
+        <div class="p-4">
+          <p class="text-sm leading-relaxed text-slate-700" data-i18n="sources.limits.body">Alguns países e estações usam códigos próprios ou texto livre nas observações. Quando não há uma definição confiável, o decodificador avisa que o grupo não foi identificado ou tem significado local, em vez de supor um significado.</p>
+          <p class="mt-3 text-sm text-slate-600" data-i18n="sources.reviewed">Fontes conferidas em dezembro de 2026.</p>
+        </div>
+      </section>
+    </section>
+    <footer class="site-copyright">
+      <small>© 2026 <a href="https://github.com/GuilhermeJaraujo15" target="_blank" rel="author" title="GitHub — Guilherme J. Araujo">Guilherme J. Araujo</a> · <a href="/sources.html" aria-current="page" data-i18n="nav.sources">Fontes e referências</a></small>
+    </footer>
+  </main>
+
+  <script src="/dist/i18n.js" defer></script>
+  <script type="module" src="/dist/app.js"></script>
+</body>
+
+</html>
