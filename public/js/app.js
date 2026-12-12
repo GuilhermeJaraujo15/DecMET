@@ -31,6 +31,11 @@ function t(key) {
   return window.DecMETI18n?.t(key) || key;
 }
 
+function translateParts(decodedParts) {
+  const language = window.DecMETI18n?.getCurrentLanguage?.() || "pt-BR";
+  return decodedParts.map(part => translateMetarPart(part, { t, language }));
+}
+
 function normalizeMetarText(value) {
   return String(value ?? "").trim().replace(/\s+/g, " ").toUpperCase();
 }
@@ -124,7 +129,8 @@ function initPageInteractions() {
       renderDecodedParts(result.decodedParts);
       currentDecodedParts = result.decodedParts;
     } catch (error) {
-      alert(error.message);
+      if (!error.i18nKey) console.error(error);
+      alert(t(error.i18nKey || "decoder.error.unexpected"));
     }
   });
 
@@ -159,23 +165,17 @@ function renderRawMetar(raw) {
 function renderTokens(decodedParts) {
   tokensPanel.hidden = false;
   tokensList.innerHTML = "";
-  const language = window.DecMETI18n?.getCurrentLanguage?.() || 'pt-BR';
 
-  decodedParts.forEach(function (part, index) {
+  translateParts(decodedParts).forEach(function (part, index) {
     const li = document.createElement("li");
     const badge = document.createElement("span");
     const label = document.createElement("span");
-
-    const translatedPart = structuredClone(part);
-    if (language !== 'pt-BR') {
-      translateMetarPart(translatedPart, language);
-    }
 
     li.className = "flex flex-wrap items-center gap-2";
     badge.className = `token-pill token-${part.category} rounded-lg px-3 py-2 font-mono text-sm font-bold`;
     badge.textContent = part.code;
     label.className = "text-sm text-slate-600";
-    label.textContent = `${t("decoder.part")} ${index + 1} - ${translatedPart.type}`;
+    label.textContent = `${t("decoder.part")} ${index + 1} - ${part.type}`;
 
     li.appendChild(badge);
     li.appendChild(label);
@@ -186,14 +186,8 @@ function renderTokens(decodedParts) {
 function renderDecodedParts(decodedParts) {
   decodedPanel.hidden = false;
   decodedTableBody.innerHTML = "";
-  const language = window.DecMETI18n?.getCurrentLanguage?.() || 'pt-BR';
 
-  decodedParts.forEach(function (part) {
-    const translatedPart = structuredClone(part);
-    if (language !== 'pt-BR') {
-      translateMetarPart(translatedPart, language);
-    }
-
+  translateParts(decodedParts).forEach(function (part) {
     const tr = document.createElement("tr");
     tr.className = "decoded-row align-top";
     tr.dataset.category = part.category;
@@ -204,11 +198,11 @@ function renderDecodedParts(decodedParts) {
 
     const typeTd = document.createElement("td");
     typeTd.className = "px-4 py-3 text-sm font-semibold text-sky-800";
-    typeTd.textContent = translatedPart.type;
+    typeTd.textContent = part.type;
 
     const descriptionTd = document.createElement("td");
     descriptionTd.className = "px-4 py-3 text-sm leading-relaxed text-slate-700";
-    descriptionTd.textContent = translatedPart.description;
+    descriptionTd.textContent = part.description;
 
     tr.appendChild(codeTd);
     tr.appendChild(typeTd);

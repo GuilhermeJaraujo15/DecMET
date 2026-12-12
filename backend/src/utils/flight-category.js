@@ -7,7 +7,7 @@ export function getFlightCategoryFromMetar(rawMetar) {
     return null;
   }
 
-  const tokens = mergeFractionalVisibilityTokens(metar.split(" "));
+  const tokens = mergeFractionalVisibilityTokens(getObservedTokens(metar));
   const visibilitySm = getVisibilityInStatuteMiles(tokens);
   const ceilingFt = getCeilingInFeet(tokens);
   const hasUnknownCeiling = hasUnknownCeilingToken(tokens);
@@ -41,6 +41,13 @@ function normalizeMetar(rawMetar) {
     .toUpperCase()
     .replace(/=/g, "")
     .replace(/\s+/g, " ");
+}
+
+// A categoria descreve o que foi observado: tendência (previsão) e observações ficam de fora.
+function getObservedTokens(metar) {
+  const tokens = metar.split(" ");
+  const end = tokens.findIndex(token => /^(TEMPO|BECMG|NOSIG|PROB\d{2}|RMK)$/.test(token));
+  return end === -1 ? tokens : tokens.slice(0, end);
 }
 
 function mergeFractionalVisibilityTokens(tokens) {
@@ -145,7 +152,7 @@ function getCeilingInFeet(tokens) {
 }
 
 function getCeilingFromToken(token) {
-  const cloudMatch = token.match(/^(BKN|OVC)(\d{3})(CB|TCU)?$/);
+  const cloudMatch = token.match(/^(BKN|OVC)(\d{3})(CB|TCU|\/{3})?$/);
   if (cloudMatch) {
     return Number(cloudMatch[2]) * 100;
   }
