@@ -70,7 +70,9 @@ test("real Express responses preserve CORS Vary, ETag, HEAD semantics and cache 
     ]) {
       const res = await fetch(`${base}${route}`, { headers: { Origin: base } });
       assert.equal(res.status, 200); assert.equal((await res.json()).success, true);
-      assert.equal(res.headers.get("vercel-cdn-cache-control"), `public, s-maxage=${ttl}, ${route.startsWith("/api/metar/") ? "stale-while-revalidate=120" : "must-revalidate"}`);
+      // Relógio real: 1 ms entre gravar e responder já arredonda o SWR do METAR de 120 para 119.
+      const revalidation = route.startsWith("/api/metar/") ? "stale-while-revalidate=(?:119|120)" : "must-revalidate";
+      assert.match(res.headers.get("vercel-cdn-cache-control"), new RegExp(`^public, s-maxage=${ttl}, ${revalidation}$`));
       assert.equal(res.headers.get("cache-control"), "public, max-age=0, must-revalidate");
       assert.match(res.headers.get("vary"), /Origin/);
       assert.equal(res.headers.get("access-control-allow-origin"), base);
