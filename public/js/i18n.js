@@ -179,6 +179,7 @@
       "metar.state.loading.label": "Consultando METAR",
       "metar.state.loading.body": "Buscando o METAR mais recente.",
       "metar.state.error.label": "Entrada inválida",
+      "metar.state.rateLimited.label": "Muitas consultas",
       "metar.state.result.label": "METAR recebido",
       "metar.state.result.body":
         "O METAR bruto foi retornado, e está pronto para cópia ou leitura manual.",
@@ -202,6 +203,8 @@
       "metar.error.noRecent":
         "Nenhum METAR recente foi encontrado para este código ICAO.",
       "metar.error.generic": "Não foi possível consultar o METAR no momento.",
+      "metar.error.rateLimited":
+        "Sua rede fez muitas consultas em pouco tempo. Aguarde cerca de um minuto e tente novamente.",
       "metar.error.connection":
         "Não foi possível conectar-se com nosso Servidor. Verifique se o servidor está em execução.",
       "metar.error.noRaw":
@@ -1049,6 +1052,7 @@
       "metar.state.loading.label": "Checking METAR",
       "metar.state.loading.body": "Looking for the most recent METAR.",
       "metar.state.error.label": "Invalid input",
+      "metar.state.rateLimited.label": "Too many queries",
       "metar.state.result.label": "METAR received",
       "metar.state.result.body":
         "The raw METAR was returned and is ready to copy or read manually.",
@@ -1071,6 +1075,8 @@
         "Enter exactly four letters for the ICAO code.",
       "metar.error.noRecent": "No recent METAR was found for this ICAO code.",
       "metar.error.generic": "Could not query the METAR right now.",
+      "metar.error.rateLimited":
+        "Your network made too many queries in a short time. Wait about a minute and try again.",
       "metar.error.connection":
         "We were unable to connect to our server. Please check if the server is running.",
       "metar.error.noRaw":

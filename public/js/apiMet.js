@@ -2,6 +2,7 @@ import { isBrazilianIcao } from "./shared/api-contract.js";
 import { enviarEventoGA } from './analytics.js';
 
 const ICAO_PATTERN = /^[A-Z]{4}$/;
+const RATE_LIMITED_KEY = "metar.error.rateLimited";
 const METAR_QUERY_STORAGE_KEY = "decmet.metarQuery.lastResult";
 const METAR_QUERY_STORAGE_TTL_MS = 60 * 60 * 1000;
 
@@ -40,6 +41,7 @@ let form;
 let icaoInput;
 let submitButton;
 let errorMessage;
+let errorLabel;
 let rawMetarPlaceholder;
 let stationIdValue;
 let obsTimeValue;
@@ -69,6 +71,7 @@ function initMetarQueryPage() {
   icaoInput = document.querySelector("#icaoInput");
   submitButton = document.querySelector("#metarSubmitButton");
   errorMessage = document.querySelector("#errorMessage");
+  errorLabel = document.querySelector("#errorState .api-state-label");
   rawMetarPlaceholder = document.querySelector("#rawMetarPlaceholder");
   stationIdValue = document.querySelector("#stationIdValue");
   obsTimeValue = document.querySelector("#obsTimeValue");
@@ -200,7 +203,7 @@ async function handleMetarSubmit(event) {
       icao,
       code: error.status || error.message || "NETWORK_ERROR"
     });
-    showError("metar.error.connection");
+    showError(error.status === 429 ? RATE_LIMITED_KEY : "metar.error.connection");
   } finally {
     queryInProgress = false;
     setLoading(false);
@@ -233,6 +236,12 @@ function sendMetarApiErrorEvent({ provider, icao, code }) {
 function showError(messageKey) {
   currentErrorKey = messageKey;
   errorMessage.textContent = t(messageKey);
+  if (errorLabel) {
+    // data-i18n acompanha o rótulo para a troca de idioma traduzir o texto certo.
+    const labelKey = messageKey === RATE_LIMITED_KEY ? "metar.state.rateLimited.label" : "metar.state.error.label";
+    errorLabel.dataset.i18n = labelKey;
+    errorLabel.textContent = t(labelKey);
+  }
   showState("error");
   safeResetStaticMeta();
 }
@@ -267,7 +276,10 @@ async function parseJsonResponse(response) {
   try {
     return await response.json();
   } catch (error) {
-    throw new Error("Invalid backend response");
+    // O 429 do firewall da Vercel vem em texto puro; o 429 dos provedores chega em JSON pela API.
+    const invalid = new Error("Invalid backend response");
+    invalid.status = response.status;
+    throw invalid;
   }
 }
 

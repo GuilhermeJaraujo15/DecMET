@@ -1,8 +1,34 @@
-# Plano de Firewall DecMET — aplicação manual
+# Firewall DecMET
 
-Preparado em 07/10/2026. Nenhuma regra foi aplicada à conta e nenhum deployment foi criado.
+Preparado em 07/10/2026. Atualizado em 14/12/2026, com a primeira regra personalizada em produção.
 
-## Antes de aplicar
+## Situação atual (14/12/2026)
+
+| Proteção | Estado |
+|---|---|
+| `decmet-api-budget`: 20 requisições por minuto por IP em `/api/` | **Ativa** (429) |
+| `decmet-unknown-api` | Não criada |
+| `decmet-api-methods` | Não criada |
+| AI Bots: crawlers de IA | **Deny** |
+| AI Bots: assistentes de IA | Allow |
+| Bot Protection | Log |
+| Anti-DDoS da Vercel | **Ativo** (automático) |
+| Attack Challenge Mode | Desligado (só para emergência) |
+
+Teste em produção, em 14/12/2026: em 26 GETs seguidos a `/api/metar/SBGR`, os 20 primeiros
+retornaram 200 e os 6 seguintes, 429. O acesso voltou depois de cerca de um minuto.
+
+Conferir o estado: `vercel firewall status` e `vercel firewall overview`.
+Conferir o consumo: `vercel billing usage`. A cota do Hobby é da conta inteira, somando todos os projetos.
+
+### Domínio `www`
+
+O certificado de `www.decmet.com.br` expirou em 10/12/2026 porque o domínio não estava cadastrado
+no projeto atual. Desde 14/12/2026 ele está no projeto `decmet`, com redirect 308 para
+`decmet.com.br` e renovação automática. Não remover: o HSTS usa `includeSubDomains`, então sem
+certificado válido o navegador bloqueia o `www` sem opção de ignorar o aviso.
+
+## Antes de aplicar novas regras
 
 No projeto correto, confirmar plano, domínios/aliases, deployment ID, SHA, branch e regras existentes.
 O repositório não comprova o artefato atualmente publicado. Não publicar a árvore de trabalho por
@@ -38,7 +64,7 @@ Todas as respostas recebem HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options:
 A CSP não restringe scripts de propósito: o Google Analytics e scripts inline seguem funcionando.
 Endurecer `script-src` exige primeiro uma CSP em modo Report-Only e revisão das páginas.
 
-## Regras prontas para montar no dashboard
+## Regras personalizadas
 
 Abrir Project → Firewall → Configure → New Rule. Usar o campo Request Path (sem query string).
 Começar com **Log**, comparar clientes legítimos, revisar mudanças e só então publicar a ação de
@@ -46,7 +72,7 @@ bloqueio/rate limit. Publicar é uma operação manual que exige autorização d
 
 ### Perfil Hobby: no máximo três regras, uma de rate limiting
 
-1. **decmet-unknown-api**
+1. **decmet-unknown-api** (não criada)
    - IF Request Path starts with `/api/` AND Request Path does NOT match:
      `^/api/(health|metar/[A-Za-z]{4})/?$`  (desde 08/12/2026 a busca de aeródromos é estática: `/data/airports.json`)
    - THEN Log inicialmente; depois Deny.
@@ -54,21 +80,28 @@ bloqueio/rate limit. Publicar é uma operação manual que exige autorização d
    - Usar negação do operador Matches no construtor. Se a UI do plano não oferecer regex,
      o rewrite restrito já evita encaminhamento dos paths desconhecidos; usar condições de
      paths exatos para scanners observados, sem prometer a mesma cobertura do predicado acima.
-2. **decmet-api-methods**
+2. **decmet-api-methods** (não criada)
    - IF Request Path starts with `/api/` AND Request Method is NOT IN `GET, HEAD, OPTIONS`.
    - THEN Log inicialmente; depois Deny. Nenhuma API atual usa POST, PUT ou DELETE.
-3. **decmet-api-budget**
+3. **decmet-api-budget** (ativa desde 14/12/2026)
    - IF Request Path starts with `/api/`.
-   - THEN Rate Limit; estratégia Fixed Window; janela **60 segundos**; limite **60**;
-     counting key **IP**; ação excedente **Log**, depois **Default 429**.
+   - THEN Rate Limit; estratégia Fixed Window; janela **60 segundos**; limite **20**;
+     counting key **IP**; ação excedente **Default 429**.
    - É um teto agregado por IP/região, não por URL completa. Não incluir query string ou ICAO
      na chave: um scraper poderia trocá-los para reiniciar o contador.
 
-60/min é uma hipótese inicial, não um limite medido do público. Desde 08/12/2026 o autocomplete
-não chama a API (roda sobre /data/airports.json); restam só consultas METAR manuais, sem polling.
-Uma pessoa raramente passa de 10 por minuto. NAT de escola, empresa ou rede móvel pode concentrar
-muitas pessoas no mesmo IP. Observar 24–48 h quando houver tráfego normal, percentis por IP e
-reclamações antes de passar de Log para 429. Sob abuso ativo, o operador decide uma janela menor.
+**Por que 20/min:** a cota do Hobby é de 1 milhão de invocações por mês. Um único IP mantendo 60/min
+faria 2,6 milhões em 30 dias; a 20/min, faz no máximo 864 mil por região. Desde 08/12/2026 o autocomplete
+não chama a API (roda sobre /data/airports.json); restam só consultas METAR manuais, sem polling, e
+uma pessoa raramente passa de 10 por minuto.
+
+**Redes compartilhadas:** escola, empresa ou rede móvel pode concentrar muitas pessoas no mesmo IP.
+Antes de uma apresentação em sala, considerar aumentar o limite temporariamente e voltar a 20 depois.
+
+**O que o usuário vê:** o 429 do firewall chega em texto puro, não em JSON. `public/js/apiMet.js`
+reconhece esse caso e mostra `metar.error.rateLimited` (aguardar cerca de um minuto). O 429 da NOAA ou
+da REDEMET vem em JSON pela API e continua com a mensagem genérica.
+
 Log não impede consumo. Não usar Challenge indiscriminadamente nas APIs JSON: fetch pode receber HTML.
 
 ### Perfil Pro, se o plano e a quantidade de regras permitirem
@@ -77,8 +110,8 @@ Substituir o limite agregado por grupos mutuamente exclusivos, mantendo regras d
 
 | Grupo de path | Limite inicial por IP / 60 s | Justificativa |
 |---|---:|---|
-| `/api/metar/…` | 60 | Consulta manual, sem polling; várias pessoas por NAT |
-| `/api/health` | 30 | Monitores devem preferir intervalo de 60 s ou mais |
+| `/api/metar/…` | 20 | Consulta manual, sem polling; várias pessoas por NAT |
+| `/api/health` | 10 | Monitores devem preferir intervalo de 60 s ou mais |
 
 Também começar pelo Log. IP é preferível a JA4 como chave inicial: clientes distintos podem
 compartilhar fingerprint. Não bloquear países ou User-Agents sem evidência. Não criar bypass

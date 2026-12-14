@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadModule, deferred } from "./helpers/modules.js";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { loadModule, deferred, root } from "./helpers/modules.js";
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const success = body => ({ ok: true, status: 200, json: async () => body });
@@ -47,7 +49,7 @@ async function browser(page, fetchImpl, saved = {}) {
     return el;
   }
   const ids = page === "airports" ? ["airportSearchForm", "airportQuery", "resultsContainer", "statusMessage", "loadingState", "emptyState", "noResultsState", "errorState"]
-    : page === "metar" ? ["metarQueryForm", "icaoInput", "metarSubmitButton", "errorMessage", "rawMetarPlaceholder", "stationIdValue", "obsTimeValue", "sourceValue", "flightCategoryValue", "copyMetarButton", "emptyState", "loadingState", "errorState", "resultState"] : [];
+    : page === "metar" ? ["metarQueryForm", "icaoInput", "metarSubmitButton", "errorMessage", "errorState .api-state-label", "rawMetarPlaceholder", "stationIdValue", "obsTimeValue", "sourceValue", "flightCategoryValue", "copyMetarButton", "emptyState", "loadingState", "errorState", "resultState"] : [];
   ids.forEach(id => element(id));
   if (page === "airports") elements.get("airportQuery").parentElement = element();
   const windowHandlers = new Map();
@@ -187,6 +189,34 @@ test("static airport index ranks like the old SQL and ignores case/accents", asy
   assert.equal(index.getById("3").iata_code, "JFK");
   assert.equal(index.getById(99), null);
   assert.equal(index.search("%").length, 0);
+});
+
+test("METAR tells a firewall 429 apart from provider limits and network failures", async () => {
+  const plainText = async () => { throw new SyntaxError("Unexpected token"); };
+  const cases = [
+    [async () => ({ ok: false, status: 429, json: plainText }), "metar.error.rateLimited", "metar.state.rateLimited.label"],
+    [async () => ({ ok: false, status: 429, json: async () => ({ success: false, code: "NOAA_RATE_LIMIT", message: "x" }) }), "metar.error.generic", "metar.state.error.label"],
+    [async () => ({ ok: false, status: 502, json: plainText }), "metar.error.connection", "metar.state.error.label"],
+    [async () => { throw new TypeError("Failed to fetch"); }, "metar.error.connection", "metar.state.error.label"]
+  ];
+  let reply;
+  const b = await browser("metar", () => reply());
+  for (const [response, message, label] of cases) {
+    reply = response;
+    await b.type("SBGR"); await b.submit();
+    assert.equal(b.elements.get("errorMessage").textContent, message);
+    assert.equal(b.elements.get("errorState .api-state-label").textContent, label);
+    assert.equal(b.elements.get("errorState .api-state-label").dataset.i18n, label);
+    assert.equal(b.elements.get("errorState").hidden, false);
+    assert.equal(b.elements.get("metarSubmitButton").disabled, false);
+  }
+});
+
+test("rate limit texts exist in both languages", async () => {
+  const i18n = await fs.readFile(path.join(root, "public/js/i18n.js"), "utf8");
+  for (const key of ["metar.error.rateLimited", "metar.state.rateLimited.label"]) {
+    assert.equal(i18n.split(`"${key}":`).length - 1, 2, key);
+  }
 });
 
 test("METAR blocks concurrent submit and ignores a response after input changes", async () => {
