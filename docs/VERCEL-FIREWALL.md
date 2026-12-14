@@ -1,14 +1,14 @@
 # Firewall DecMET
 
-Preparado em 07/10/2026. Atualizado em 14/12/2026, com a primeira regra personalizada em produção.
+Preparado em 07/10/2026. Atualizado em 14/12/2026, com as três regras personalizadas em produção.
 
 ## Situação atual (14/12/2026)
 
 | Proteção | Estado |
 |---|---|
 | `decmet-api-budget`: 20 requisições por minuto por IP em `/api/` | **Ativa** (429) |
-| `decmet-unknown-api` | Não criada |
-| `decmet-api-methods` | Não criada |
+| `decmet-unknown-api`: só `/api/health` e `/api/metar/{ICAO}` | **Ativa** (403) |
+| `decmet-api-methods`: só GET, HEAD e OPTIONS em `/api/` | **Ativa** (403) |
 | AI Bots: crawlers de IA | **Deny** |
 | AI Bots: assistentes de IA | Allow |
 | Bot Protection | Log |
@@ -17,6 +17,15 @@ Preparado em 07/10/2026. Atualizado em 14/12/2026, com a primeira regra personal
 
 Teste em produção, em 14/12/2026: em 26 GETs seguidos a `/api/metar/SBGR`, os 20 primeiros
 retornaram 200 e os 6 seguintes, 429. O acesso voltou depois de cerca de um minuto.
+
+As regras de path e método passaram por Log antes do Deny: 4 chamadas legítimas não acionaram nenhuma
+e 5 inválidas acionaram a regra esperada. Com Deny, as legítimas seguem 200 e as inválidas recebem 403.
+
+> **Ao criar uma rota nova em `/api/`**, atualizar antes a regex de `decmet-unknown-api` (e
+> `decmet-api-methods`, se a rota usar outro método). Sem isso, a rota responde 403 em produção,
+> mesmo funcionando no servidor local.
+
+As três regras personalizadas do plano Hobby estão em uso; uma quarta exige substituir uma delas ou o plano Pro.
 
 Conferir o estado: `vercel firewall status` e `vercel firewall overview`.
 Conferir o consumo: `vercel billing usage`. A cota do Hobby é da conta inteira, somando todos os projetos.
@@ -72,17 +81,17 @@ bloqueio/rate limit. Publicar é uma operação manual que exige autorização d
 
 ### Perfil Hobby: no máximo três regras, uma de rate limiting
 
-1. **decmet-unknown-api** (não criada)
+1. **decmet-unknown-api** (ativa desde 14/12/2026)
    - IF Request Path starts with `/api/` AND Request Path does NOT match:
      `^/api/(health|metar/[A-Za-z]{4})/?$`  (desde 08/12/2026 a busca de aeródromos é estática: `/data/airports.json`)
-   - THEN Log inicialmente; depois Deny.
+   - THEN **Deny**. Usa o campo *Raw Path* (antes do rewrite), para não bloquear o destino interno `/api/index.js`.
    - Inclui `/api/wp-admin`, `/api/login`, `/api/random`, `/api/.env` e entrada física da Function.
    - Usar negação do operador Matches no construtor. Se a UI do plano não oferecer regex,
      o rewrite restrito já evita encaminhamento dos paths desconhecidos; usar condições de
      paths exatos para scanners observados, sem prometer a mesma cobertura do predicado acima.
-2. **decmet-api-methods** (não criada)
+2. **decmet-api-methods** (ativa desde 14/12/2026)
    - IF Request Path starts with `/api/` AND Request Method is NOT IN `GET, HEAD, OPTIONS`.
-   - THEN Log inicialmente; depois Deny. Nenhuma API atual usa POST, PUT ou DELETE.
+   - THEN **Deny**. Nenhuma API atual usa POST, PUT ou DELETE.
 3. **decmet-api-budget** (ativa desde 14/12/2026)
    - IF Request Path starts with `/api/`.
    - THEN Rate Limit; estratégia Fixed Window; janela **60 segundos**; limite **20**;
